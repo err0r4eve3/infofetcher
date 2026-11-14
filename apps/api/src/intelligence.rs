@@ -15,6 +15,8 @@ const STORY_WINDOW: Duration = Duration::days(4);
 const SAME_SOURCE_WINDOW: Duration = Duration::hours(12);
 /// 新文章同时命中多个簇时，最多这么多篇的簇才整簇并入最佳簇。
 const MAX_ABSORBED_STORY_ARTICLES: i64 = 3;
+/// 达到这个篇数的簇，新文章只命中其中一篇、且两者地理标记不同时不加入（见 `single_hit_bridges`）。
+const SINGLE_HIT_GUARD_ARTICLES: i64 = 10;
 const CROSS_LANGUAGE_WINDOW: Duration = Duration::hours(12);
 const MAX_APPROXIMATE_CANDIDATES: usize = 2_000;
 
@@ -331,6 +333,52 @@ pub async fn link_article_to_story(
     assign_story_cluster_with_preference(state, article_id, Some(story_id)).await
 }
 
+/// 大簇里只命中一篇、且这篇与新文章的地理标记不同的簇，不让新文章加入。
+///
+/// 规则聚类是单链接：一篇多话题标题（Euronews “Europe Today: Trump weighs Iran strikes as
+/// Ukraine talks head to Abu Dhabi”）进了 Qeshm 空袭簇后，乌克兰和谈报道只要命中它就跟进来，
+/// 11-15 乌克兰簇因此混进 62 篇伊朗报道。同一事件的报道通常命中簇里多篇，或者地点相同。
+/// 回放 11 天 3.6 万篇：乌克兰与 Qeshm 分开，克拉科夫、FAA、教皇等簇大小不变，簇数只多 55 个。
+fn single_hit_suspects(
+    tokens: &BTreeSet<String>,
+    hit_titles: &HashMap<Uuid, HashSet<String>>,
+) -> Vec<Uuid> {
+    let geography = geography_markers(tokens);
+    hit_titles
+        .iter()
+        .filter(|(_, titles)| titles.len() == 1)
+        .filter(|(_, titles)| {
+            titles
+                .iter()
+                .all(|title| geography_markers(&story_tokens(title)) != geography)
+        })
+        .map(|(id, _)| *id)
+        .collect()
+}
+
+async fn single_hit_bridges(
+    transaction: &mut Transaction<'_, Postgres>,
+    tokens: &BTreeSet<String>,
+    hit_titles: &HashMap<Uuid, HashSet<String>>,
+) -> AppResult<HashSet<Uuid>> {
+    let suspects = single_hit_suspects(tokens, hit_titles);
+    if suspects.is_empty() {
+        return Ok(HashSet::new());
+    }
+    Ok(sqlx::query_scalar::<_, Uuid>(
+        "SELECT story_id FROM articles
+         WHERE story_id = ANY($1)
+         GROUP BY story_id
+         HAVING count(*) >= $2",
+    )
+    .bind(&suspects)
+    .bind(SINGLE_HIT_GUARD_ARTICLES)
+    .fetch_all(&mut **transaction)
+    .await?
+    .into_iter()
+    .collect())
+}
+
 async fn assign_story_cluster_with_preference(
     state: &AppState,
     article_id: Uuid,
@@ -488,6 +536,9 @@ async fn assign_story_cluster_with_preference(
 
     let mut best: Option<(Uuid, f32, bool, i32, i32)> = None;
     let mut exact_matches = HashSet::new();
+    // 每个簇里命中的不同标题；只命中一篇的大簇要再看地理标记，见 `single_hit_bridges`。
+    let mut exact_hit_titles = HashMap::<Uuid, HashSet<String>>::new();
+    let mut exact_rank = HashMap::<Uuid, (bool, i32, i32)>::new();
     for row in candidates {
         let candidate_id = row.get::<Uuid, _>("id");
         // 指定目标簇时，文章自己所在的单篇簇不参与规则比较，否则规则总会把它留在原地。
@@ -502,12 +553,17 @@ async fn assign_story_cluster_with_preference(
             row.get("same_source"),
             reference_time - row.get::<DateTime<Utc>, _>("last_reference_at"),
         );
-        if score >= 1.0 {
-            exact_matches.insert(candidate_id);
-        }
         let source_count = row.get::<i32, _>("candidate_source_count");
         let quality = row.get::<i32, _>("candidate_quality");
         let has_wire_source = row.get::<bool, _>("candidate_has_wire_source");
+        if score >= 1.0 {
+            exact_matches.insert(candidate_id);
+            exact_hit_titles
+                .entry(candidate_id)
+                .or_default()
+                .insert(row.get::<String, _>("candidate_title"));
+            exact_rank.insert(candidate_id, (has_wire_source, source_count, quality));
+        }
         if best.is_none_or(
             |(_, current_score, current_wire_source, current_sources, current_quality)| {
                 score > current_score
@@ -517,6 +573,17 @@ async fn assign_story_cluster_with_preference(
             },
         ) {
             best = Some((candidate_id, score, has_wire_source, source_count, quality));
+        }
+    }
+    let blocked = single_hit_bridges(&mut transaction, &tokens, &exact_hit_titles).await?;
+    if !blocked.is_empty() {
+        exact_matches.retain(|id| !blocked.contains(id));
+        if best.is_some_and(|(id, score, _, _, _)| score >= 1.0 && blocked.contains(&id)) {
+            best = exact_matches
+                .iter()
+                .filter_map(|id| exact_rank.get(id).map(|rank| (*id, *rank)))
+                .max_by_key(|(_, rank)| *rank)
+                .map(|(id, (wire, sources, quality))| (id, 1.0, wire, sources, quality));
         }
     }
     let (story_id, is_new_story) = if let Some((id, score, _, _, _)) =
@@ -2127,6 +2194,28 @@ fn character_bigrams(value: &str) -> BTreeSet<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn single_hit_on_multi_topic_title_is_a_bridge_but_same_place_is_not() {
+        let roundup = "Europe Today: Trump weighs Iran strikes as Ukraine talks head to Abu Dhabi";
+        let ukraine = story_tokens("Europe will be represented at US-mediated Ukraine talks in Abu Dhabi");
+        let bridge = Uuid::new_v4();
+        let hits = HashMap::from([(bridge, HashSet::from([roundup.to_string()]))]);
+        assert_eq!(single_hit_suspects(&ukraine, &hits), vec![bridge]);
+
+        let krakow = story_tokens("Poland mourns six killed in Krakow shooting");
+        let same_place = HashMap::from([(
+            bridge,
+            HashSet::from(["Gunman opens fire in Polish city of Krakow".to_string()]),
+        )]);
+        assert!(single_hit_suspects(&krakow, &same_place).is_empty());
+
+        let two_hits = HashMap::from([(
+            bridge,
+            HashSet::from([roundup.to_string(), "Ukraine talks begin in Abu Dhabi".to_string()]),
+        )]);
+        assert!(single_hit_suspects(&ukraine, &two_hits).is_empty());
+    }
+
     use super::*;
 
     fn titles_match(left: &str, right: &str, same_source: bool, elapsed: Duration) -> bool {
@@ -2705,3 +2794,4 @@ mod tests {
         assert!(article_quality_score(&json, Some("Reporter"), None, published_at) <= 50);
     }
 }
+
