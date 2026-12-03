@@ -98,13 +98,13 @@ export function SituationBoard({ brief, userName, filters, activeEventId, onFilt
         {brief.items.length > 0 && <button type="button" onClick={() => { setTopic('all'); onFiltersChange(EMPTY_REPORT_FILTERS) }}>清除筛选</button>}
       </div> : hidden.length === SITUATION_PANELS.length ? <div className="situation-empty">
         <LayoutGrid size={24} aria-hidden="true" /><p>所有面板已隐藏</p><button type="button" onClick={() => setHidden([])}>恢复全部面板</button>
-      </div> : <div className="situation-panels">
+      </div> : <div className="situation-panels" data-eu-content>
         {panels.filter((panel) => !hidden.includes(panel.key)).map((panel) => <SignalPanel
           key={`${panel.key}:${topic}:${JSON.stringify(filters)}:${brief.window_hours}`} panel={panel.key} label={panel.label} items={panel.items}
           activeEventId={activeEventId} onHide={() => hidePanel(panel.key)} onOpenEvent={onOpenEvent}
         />)}
       </div>}
-      <p className="situation-footnote">多源报道按去重订阅源数统计，不代表独立核验。<time dateTime={brief.generated_at}>{formatDate(brief.generated_at)} 生成</time></p>
+      <p className="situation-footnote"><time dateTime={brief.generated_at}>{formatDate(brief.generated_at)} 生成</time></p>
     </div>
   </section>
 }
@@ -121,7 +121,7 @@ function SignalPanel({ panel, label, items, activeEventId, onHide, onOpenEvent }
   const limit = PANEL_LIMITS[panel]
   const visible = expanded ? items : items.slice(0, limit)
   return <section className={`situation-panel situation-panel-${panel}`} aria-labelledby={`situation-${panel}`}>
-    <header><h3 id={`situation-${panel}`}>{label}</h3><span>{items.length}</span><button type="button" aria-label={`隐藏${label}`} title={`隐藏${label}`} onClick={onHide}><X size={15} aria-hidden="true" /></button></header>
+    <header><h3 id={`situation-${panel}`} className="eu-mark">{label}</h3><span>{items.length}</span><button type="button" aria-label={`隐藏${label}`} title={`隐藏${label}`} onClick={onHide}><X size={15} aria-hidden="true" /></button></header>
     {!items.length ? <p className="situation-panel-empty">{panel === 'watches' ? '当前筛选没有关注命中' : '当前筛选没有纠正或分歧'}</p> : <ol>
       {visible.map((item, index) => <li key={item.event_id}>
         <button type="button" className={`situation-event${isCorrection(item) ? ' has-correction' : ''}`} aria-current={item.event_id === activeEventId ? 'true' : undefined} onClick={() => onOpenEvent(item.event_id)}>
@@ -134,7 +134,7 @@ function SignalPanel({ panel, label, items, activeEventId, onHide, onOpenEvent }
             {panel === 'watches' && <span className="situation-excerpt">命中关注：{item.watch_names.map(watchDisplayName).join('、') || '已匹配关注规则'}</span>}
             <span className="situation-event-meta">
               <span className={`situation-revision type-${item.revision_type}${isCorrection(item) ? ' correction' : ''}`}>{REVISIONS[item.revision_type]}</span>
-              {item.independent_source_count >= 2 && <span>{item.independent_source_count} 源</span>}
+              {item.independent_source_count >= 2 && <span className="situation-source-count">{item.independent_source_count} 源</span>}
               <span className="situation-event-sources">{sourceNames(item.source_titles.map(shortSourceName)).slice(0, panel === 'priority' ? 3 : 1).join('、') || '来源待补全'}</span>
             </span>
           </span>

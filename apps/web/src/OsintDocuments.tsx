@@ -90,7 +90,6 @@ export function OsintDocuments({ caseId, eventId, pendingJob, hasRun, onCaseRead
   return <div className="osint-documents">
     <details open={documents.length > 0}><summary>本地文件 · {documents.length}</summary>
       <label className="osint-upload">导入文件<input type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,text/plain,application/pdf,image/png,image/jpeg" disabled={busy || documents.length >= 20} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file) }} /></label>
-      <p className="osint-document-hint">PDF、PNG、JPEG、UTF-8 文本；每份档案最多 20 个文件，单文件 10 MiB、PDF 20 页。提取完成后再次调查即可纳入。</p>
       {busy && <p role="status">正在处理文件操作…</p>}
       <ul>{documents.map((doc) => <li key={doc.id}>
         <strong>{doc.filename}</strong><small>{STATUS[doc.status]} · {doc.byte_length.toLocaleString()} bytes</small>
@@ -110,7 +109,6 @@ export function OsintDocuments({ caseId, eventId, pendingJob, hasRun, onCaseRead
     </details>
     {error && <p role="alert">{error}</p>}
     {jobs.length > 0 && <details open={jobs.some((j) => active(j.status) || j.status === 'failed')}><summary>后台任务 · {jobs.length}</summary>
-      <p className="osint-document-hint">可以关闭页面。服务中断后任务会在租约到期（最多 10 分钟）后恢复；本地输入保持冻结，联网重试可能取得新版网页。</p>
       <ul>{jobs.map((job) => <li key={job.id}>
         <strong>{job.kind === 'document' ? '文件提取' : '调查'} · {STATUS[job.status]}</strong>
         <small>{formatDate(job.created_at)} · 执行 {job.attempts} 次 · {job.id.slice(0, 8)}</small>

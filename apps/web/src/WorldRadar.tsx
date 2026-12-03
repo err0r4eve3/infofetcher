@@ -818,6 +818,7 @@ export function WorldRadar({
           <button type="button" className="theme-toggle radar-settings-action" onClick={onOpenSettings} title="设置" aria-label="打开管理设置">
             <Settings size={19} aria-hidden="true" />
           </button>
+          <eu-nixie-menu current="infofetcher" />
         </div>
       </header>
 
@@ -872,7 +873,7 @@ export function WorldRadar({
                     <ChartNoAxesCombined size={19} aria-hidden="true" />
                   </button>
                   {overviewOpen && <div id="report-overview-panel" className="report-overview-panel">
-                    <h2>报告概览</h2>
+                    <h2 className="eu-mark">报告概览</h2>
                     <dl className="report-statistics">
                       <div><dt>事件</dt><dd>{brief.stats.selected_events}</dd></div>
                       <div><dt>通过筛选</dt><dd>{brief.stats.eligible_events} / {brief.stats.candidate_events}</dd></div>
@@ -944,7 +945,7 @@ export function WorldRadar({
             </section>
           )}
 
-          <div className="radar-workspace" hidden={reportLayout !== 'list'}>
+          <div className="radar-workspace" data-eu-content hidden={reportLayout !== 'list'}>
             <section ref={eventFeedRef} className="event-feed" aria-label="全面事件报告" aria-busy={loading} tabIndex={-1}>
               {brief && <div className="report-filter-row">
               <ReportFilterControls items={workflowItems} value={reportFilters} onChange={changeReportFilters} />

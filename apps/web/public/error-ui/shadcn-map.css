@@ -1,0 +1,13 @@
+/* 可选：把 shadcn / Tailwind v4 的无前缀变量名指到 --eu-*。只给已用 shadcn 公版变量的站引入（入口页）。
+   注意：站点自有的同名变量含义可能不同（例如 shop 的 --muted 是文字色），这类站不要引本文件，改在自己的定义处别名到 --eu-*。 */
+:root {
+  --background: var(--eu-bg); --foreground: var(--eu-ink);
+  --card: var(--eu-surface); --card-foreground: var(--eu-ink);
+  --popover: var(--eu-surface); --popover-foreground: var(--eu-ink);
+  --primary: var(--eu-accent); --primary-foreground: var(--eu-accent-ink);
+  --secondary: var(--eu-sunken); --secondary-foreground: var(--eu-ink);
+  --muted: var(--eu-sunken); --muted-foreground: var(--eu-ink-2);
+  --accent: var(--eu-accent-soft); --accent-foreground: var(--eu-accent-soft-ink);
+  --destructive: var(--eu-danger); --border: var(--eu-line); --input: var(--eu-line-2); --ring: var(--eu-ring);
+  --radius: var(--eu-radius);
+}

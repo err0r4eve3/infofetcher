@@ -1,0 +1,100 @@
+/* error-ui 令牌：error.moe 全部自建站共用。数值照搬 catrouter.io（relay-prod/brand/theme.css）。
+   规范见同目录 DESIGN.md。本文件只定义 --eu-* 前缀的变量，不会覆盖站点已有变量；用 shadcn 变量名的站另引 shadcn-map.css。
+   暗色三种触发方式都支持：跟随系统；<html class="dark"> 或 data-theme="dark" 强制暗色；class="light" 或 data-theme="light" 强制浅色。 */
+
+:root {
+  color-scheme: light;
+
+  /* 面 */
+  --eu-bg: #f6f5f3;          /* 页面底 */
+  --eu-surface: #ffffff;     /* 卡片、弹层、次按钮 */
+  --eu-surface-2: #fbfaf8;   /* 侧栏、表头 */
+  --eu-sunken: #f0eeeb;      /* 输入底、骨架、静音块 */
+  --eu-line: #e7e4df;        /* 分隔线、卡片边 */
+  --eu-line-2: #cdc8c1;      /* 次按钮边、分段控件边 */
+  --eu-input-border: #958e86; /* 输入框边（白底 3.2:1，过 WCAG 1.4.11） */
+  --eu-overlay: #ffffff;     /* 下拉、弹窗、提示等浮层底 */
+
+  /* 字 */
+  --eu-ink: #1d1b19;         /* 标题、正文 */
+  --eu-ink-2: #67625c;       /* 段落说明、表头、页脚 */
+  --eu-ink-3: #8c8680;       /* 禁用、占位 */
+
+  /* 品牌橙 */
+  --eu-accent: #c94a0c;      /* 主按钮底、选中、首个编号顶线（白字 4.7:1） */
+  --eu-accent-hover: #b03f08;
+  --eu-accent-ink: #ffffff;  /* 主按钮上的字 */
+  --eu-accent-text: #b03f08; /* 小号橙字、链接（暖灰底 5.1:1；#c94a0c 只有 4.3:1） */
+  --eu-accent-soft: #fdeee4; /* 选中行底、代码片段底 */
+  --eu-accent-soft-ink: #8a3208;
+  --eu-ring: #c94a0c;        /* 焦点环（暖灰底 4.3:1） */
+
+  /* 状态 */
+  --eu-danger: #c81e1e;      /* 暖灰底 5.3:1，可作小字 */
+  --eu-success: #15803d;
+  --eu-warning: #b45309;
+  --eu-info: #2563c9;
+
+  /* 深色器件：首屏代码框、辉光管时钟。浅色和暗色页面都用深底 */
+  --eu-device: #1f1e1d;
+  --eu-device-ink: #ebe9e6;
+  --eu-device-ink-2: #a39e98;
+  --eu-nixie: #c94a0c;       /* 时钟数字 */
+  --eu-nixie-glow: rgb(232 100 31 / 28%);
+  --eu-nixie-tube: #ebe8e3;  /* 时钟管壳：比页头底深一档 */
+  --eu-nixie-ghost: rgb(29 27 25 / 7%); /* 未点亮的 8 */
+
+  /* 字体、尺寸、动效 */
+  --eu-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --eu-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --eu-radius: 4px;          /* 输入框、菜单项、小按钮、标签 */
+  --eu-radius-btn: 6px;      /* 首屏大按钮 */
+  --eu-radius-card: 6px;     /* 卡片、代码框、菜单弹层 */
+  --eu-max: 1080px;          /* 内容最大宽度 */
+  --eu-ease: cubic-bezier(.22, .61, .36, 1);
+  --eu-shadow-btn: none;     /* 按钮不用阴影；保留变量名兼容旧引用 */
+  --eu-shadow-pop: 0 0 0 1px var(--eu-line), 0 4px 12px -2px rgb(40 20 0 / 12%);   /* 下拉、提示、toast */
+  --eu-shadow-modal: 0 0 0 1px var(--eu-line), 0 24px 48px -12px rgb(40 20 0 / 28%); /* 弹窗 */
+
+  /* 字号阶梯：字号/行高。UI 默认 14/20，长文 16/24 */
+  --eu-text-xs: 12px; --eu-lh-xs: 16px;
+  --eu-text-sm: 14px; --eu-lh-sm: 20px;
+  --eu-text-md: 16px; --eu-lh-md: 24px;
+  --eu-text-h4: 16px; --eu-text-h3: 20px; --eu-text-h2: 24px; --eu-text-h1: 32px;
+
+  /* 间距：基数 4 */
+  --eu-s1: 4px; --eu-s2: 8px; --eu-s3: 12px; --eu-s4: 16px; --eu-s5: 24px; --eu-s6: 32px; --eu-s7: 48px; --eu-s8: 64px; --eu-s9: 96px;
+
+  /* 控件高度：sm 32 / md 36 / lg 44；同档按钮与输入框等高 */
+  --eu-h-sm: 32px; --eu-h-md: 36px; --eu-h-lg: 44px;
+
+  /* 动效：100 微反馈 / 150 状态切换 / 250 浮层进出 */
+  --eu-dur-1: 100ms; --eu-dur-2: 150ms; --eu-dur-3: 250ms;
+  --eu-ease-exit: cubic-bezier(.6, 0, .8, .6);
+}
+
+/* 暗色：数值同 catrouter html.dark */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme="light"]) {
+    color-scheme: dark;
+    --eu-bg: #1b1a19; --eu-surface: #252321; --eu-surface-2: #201f1d; --eu-sunken: #2b2927;
+    --eu-line: #3a3734; --eu-line-2: #57524c;
+    --eu-ink: #f3f1ee; --eu-ink-2: #a8a29c; --eu-ink-3: #8c8680;
+    --eu-accent: #ff8a3d; --eu-accent-hover: #ffa264; --eu-accent-ink: #1b1a19; --eu-accent-text: #ff8a3d;
+    --eu-accent-soft: #3a2a1f; --eu-accent-soft-ink: #ffd2b3; --eu-ring: #ff8a3d;
+    --eu-danger: #f87171; --eu-success: #4ade80; --eu-warning: #fbbf24; --eu-info: #60a5fa; --eu-input-border: #77716a; --eu-overlay: #2e2b29;
+    --eu-device: #141312; --eu-nixie: #ff9f5a; --eu-nixie-glow: rgb(255 120 40 / 55%); --eu-nixie-tube: #252321; --eu-nixie-ghost: rgb(255 255 255 / 6%);
+    --eu-shadow-btn: none; --eu-shadow-pop: 0 0 0 1px rgb(255 255 255 / 12%), 0 8px 24px -4px rgb(0 0 0 / 50%); --eu-shadow-modal: 0 0 0 1px rgb(255 255 255 / 12%), 0 24px 48px -12px rgb(0 0 0 / 60%);
+  }
+}
+:root.dark, :root[data-theme="dark"] {
+  color-scheme: dark;
+  --eu-bg: #1b1a19; --eu-surface: #252321; --eu-surface-2: #201f1d; --eu-sunken: #2b2927;
+  --eu-line: #3a3734; --eu-line-2: #57524c;
+  --eu-ink: #f3f1ee; --eu-ink-2: #a8a29c; --eu-ink-3: #8c8680;
+  --eu-accent: #ff8a3d; --eu-accent-hover: #ffa264; --eu-accent-ink: #1b1a19; --eu-accent-text: #ff8a3d;
+  --eu-accent-soft: #3a2a1f; --eu-accent-soft-ink: #ffd2b3; --eu-ring: #ff8a3d;
+  --eu-danger: #f87171; --eu-success: #4ade80; --eu-warning: #fbbf24; --eu-info: #60a5fa; --eu-input-border: #77716a; --eu-overlay: #2e2b29;
+  --eu-device: #141312; --eu-nixie: #ff9f5a; --eu-nixie-glow: rgb(255 120 40 / 55%); --eu-nixie-tube: #252321; --eu-nixie-ghost: rgb(255 255 255 / 6%);
+  --eu-shadow-btn: none; --eu-shadow-pop: 0 0 0 1px rgb(255 255 255 / 12%), 0 8px 24px -4px rgb(0 0 0 / 50%); --eu-shadow-modal: 0 0 0 1px rgb(255 255 255 / 12%), 0 24px 48px -12px rgb(0 0 0 / 60%);
+}

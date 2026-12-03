@@ -31,8 +31,7 @@ export function EvidenceComparison({ detail, onOpenArticle }: {
       <div><dt><Layers3 size={15} aria-hidden="true" />累计来源组</dt><dd>{sourceCount > 0 ? sourceCount : '待确认'}</dd></div>
       <div><dt><BookOpen size={15} aria-hidden="true" />可读材料</dt><dd>{detail.evidence.length}</dd></div>
     </dl>
-    <p className="coverage-note">来源组按站点或订阅通道去重，不等于独立核实；累计数包含报告时间窗以外的报道。{scope ? `已载入 ${scope.returned_articles} / ${scope.total_articles} 条未静音材料，按质量选取最多 30 条。` : '材料数仅统计当前返回的内容，最多 30 条。'}链接站点和订阅名称不代表已核验的原始发布者。</p>
-    {scope && <p className="coverage-note coverage-scope">当前材料中{scope.duplicate_groups > 0 ? `发现 ${scope.duplicate_groups} 组重复线索` : '尚未识别出重复线索'}。仅比对规范链接与已存正文指纹，未匹配不代表独立报道，转载方向仍待核对。</p>}
+    {scope && <p className="coverage-note coverage-scope" data-eu-content>当前材料中{scope.duplicate_groups > 0 ? `发现 ${scope.duplicate_groups} 组重复线索` : '尚未识别出重复线索'}。仅比对规范链接与已存正文指纹，未匹配不代表独立报道，转载方向仍待核对。</p>}
     {scope && (scope.feeds_with_failures > 0 || scope.feeds_never_succeeded > 0) && <p className="coverage-caution">当前材料涉及的订阅源：{[
       scope.feeds_with_failures > 0 ? `${scope.feeds_with_failures} 个有连续采集失败` : '',
       scope.feeds_never_succeeded > 0 ? `${scope.feeds_never_succeeded} 个暂无成功采集记录` : '',

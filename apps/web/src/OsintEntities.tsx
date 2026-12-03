@@ -69,7 +69,6 @@ export function OsintEntities({ run, onSaved }: { run: RunBundle; onSaved: () =>
             <label>别名<input value={aliases} maxLength={1500} placeholder="以逗号分隔" onChange={(e) => setAliases(e.target.value)} /></label></>}
         </div>
         <EvidenceFields materials={run.report.materials} articleId={articleId} excerpt={excerpt} onArticle={setArticleId} onExcerpt={setExcerpt} />
-        <p className="osint-note">同名可能指向不同对象。请核对身份后选择已有实体；别名用于发现候选关联。</p>
         <button type="submit" disabled={busy || (!existing && name.trim().length < 2) || !excerpt.trim()}>保存实体</button>
       </form>
     </details>}

@@ -397,6 +397,17 @@ function readInitialTheme(): Theme {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
+function readThemeChosen(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
+      ?? window.localStorage.getItem(LEGACY_THEME_STORAGE_KEY)
+    return stored === 'light' || stored === 'dark'
+  } catch {
+    return false
+  }
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max))
 }
@@ -448,12 +459,13 @@ function resizeReaderLayout(layout: ReaderLayout, target: ResizeTarget, delta: n
 }
 
 // Hex of --app-bg per theme; keep in sync with styles.css.
-const THEME_CHROME_COLOR: Record<Theme, string> = { light: '#f0f3f5', dark: '#1c1e21' }
+const THEME_CHROME_COLOR: Record<Theme, string> = { light: '#f6f5f3', dark: '#1b1a19' }
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
   const [theme, setTheme] = useState<Theme>(readInitialTheme)
+  const [themeChosen, setThemeChosen] = useState<boolean>(readThemeChosen)
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -463,14 +475,28 @@ export function App() {
       meta.removeAttribute('media')
       meta.content = THEME_CHROME_COLOR[theme]
     })
+  }, [theme])
+
+  useEffect(() => {
+    if (!themeChosen) return
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme)
     } catch {
       // Theme still applies even when storage is unavailable.
     }
-  }, [theme])
+  }, [theme, themeChosen])
+
+  // 没有手动选择时跟随系统明暗。
+  useEffect(() => {
+    if (themeChosen || !window.matchMedia) return
+    const query = window.matchMedia('(prefers-color-scheme: dark)')
+    const follow = () => setTheme(query.matches ? 'dark' : 'light')
+    query.addEventListener('change', follow)
+    return () => query.removeEventListener('change', follow)
+  }, [themeChosen])
 
   const toggleTheme = useCallback(() => {
+    setThemeChosen(true)
     setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
   }, [])
 
@@ -481,7 +507,7 @@ export function App() {
   }, [])
 
   if (user === undefined) {
-    return <div className="boot" role="status" aria-live="polite">正在连接阅读器…</div>
+    return <div className="boot" data-motif="wave" role="status" aria-live="polite">正在连接阅读器…</div>
   }
 
   if (!user) {
@@ -540,37 +566,48 @@ function LoginScreen({
   }
 
   return (
-    <main className="login-shell">
-      <form className="login-panel" onSubmit={submit}>
-        <div className="login-heading">
-          <div className="brand-line">
-            <Rss size={28} />
-            <div>
-              <h1>Infofetcher</h1>
+    <div className="login-shell" data-motif="wave">
+      <header className="login-top-bar">
+        <div className="login-top-brand">
+          <Rss size={16} aria-hidden="true" />
+          <span>Infofetcher</span>
+        </div>
+        <div className="login-top-actions">
+          <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} />
+          <eu-nixie-menu current="infofetcher" />
+        </div>
+      </header>
+      <main className="login-stage">
+        <form className="login-panel" onSubmit={submit}>
+          <div className="login-heading">
+            <div className="brand-line">
+              <Rss size={22} aria-hidden="true" />
+              <div>
+                <h1>Infofetcher</h1>
+              </div>
             </div>
           </div>
-          <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} />
-        </div>
-        <label>
-          Token
-          <input
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-            type="password"
-            name="token"
-            autoComplete="current-password"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            maxLength={256}
-          />
-        </label>
-        {error && <div className="error-line" role="alert">{error}</div>}
-        <button className="primary-button" disabled={submitting || !token}>
-          {submitting ? '登录中…' : '打开信息雷达'}
-        </button>
-      </form>
-    </main>
+          <label>
+            Token
+            <input
+              value={token}
+              onChange={(event) => setToken(event.target.value)}
+              type="password"
+              name="token"
+              autoComplete="current-password"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              maxLength={256}
+            />
+          </label>
+          {error && <div className="error-line" role="alert">{error}</div>}
+          <button className="primary-button" disabled={submitting || !token}>
+            {submitting ? '登录中…' : '打开信息雷达'}
+          </button>
+        </form>
+      </main>
+    </div>
   )
 }
 
@@ -1780,7 +1817,7 @@ function ReaderApp({
           </div>
         )}
 
-        <div className="article-list">
+        <div className="article-list" data-eu-content>
           {articles.length === 0 ? (
             <div className="empty-state">暂无文章。添加订阅或调整筛选条件。</div>
           ) : (
@@ -2038,7 +2075,7 @@ function MonitorPanel({
     <section className="settings-section settings-section-wide monitor-settings">
       <div className="settings-section-header">
         <div>
-          <h2>主题监控</h2>
+          <h2 className="eu-mark">主题监控</h2>
         </div>
         {editingId && <button type="button" className="secondary-button" onClick={reset}>取消编辑</button>}
       </div>
@@ -2108,7 +2145,7 @@ function BriefEditionsPanel() {
     <section className="settings-section settings-section-wide">
       <div className="settings-section-header">
         <div>
-          <h2>日报</h2>
+          <h2 className="eu-mark">日报</h2>
           <p>{data?.feed_path ? `订阅地址：${window.location.origin}${data.feed_path}?token=（BRIEF_FEED_TOKEN）` : '订阅未开启：设置 BRIEF_FEED_TOKEN 后可用 RSS 阅读器订阅'}</p>
         </div>
         <button type="button" className="secondary-button" onClick={() => void publishToday()} disabled={publishing}>
@@ -2173,7 +2210,7 @@ function SocialSourcesPanel({
     <section className="settings-section settings-section-wide social-source-section">
       <div className="settings-section-header">
         <div>
-          <h2>社媒抓取</h2>
+          <h2 className="eu-mark">社媒抓取</h2>
         </div>
       </div>
 
@@ -2467,6 +2504,7 @@ function SettingsPage({
             <ArrowLeft size={16} />
             返回报告
           </button>
+          <eu-nixie-menu current="infofetcher" />
         </div>
       </header>
 
@@ -2484,7 +2522,7 @@ function SettingsPage({
         <section className="settings-section settings-section-wide">
           <div className="settings-section-header">
             <div>
-              <h2>添加订阅</h2>
+              <h2 className="eu-mark">添加订阅</h2>
             </div>
           </div>
           <form className="settings-inline-form feed-settings-form" onSubmit={onAddFeed}>
@@ -2573,7 +2611,7 @@ function SettingsPage({
         <section className="settings-section settings-section-wide">
           <div className="settings-section-header">
             <div>
-              <h2>当前订阅</h2>
+              <h2 className="eu-mark">当前订阅</h2>
               <p>{feeds.length} 个订阅 · {totalUnread} 未读</p>
             </div>
           </div>
@@ -2632,7 +2670,7 @@ function SettingsPage({
         <section className="settings-section settings-section-wide">
           <div className="settings-section-header">
             <div>
-              <h2>推荐订阅</h2>
+              <h2 className="eu-mark">推荐订阅</h2>
             </div>
           </div>
           <div className="source-filter-controls"><label>搜索推荐源<input type="search" value={presetQuery} onChange={(event) => setPresetQuery(event.target.value)} placeholder="名称、分类或网址" /></label></div>
@@ -2678,7 +2716,7 @@ function SettingsPage({
         <section className="settings-section settings-section-wide">
           <div className="settings-section-header">
             <div>
-              <h2>OPML 导入导出</h2>
+              <h2 className="eu-mark">OPML 导入导出</h2>
               <p>保留分类结构</p>
             </div>
           </div>
@@ -2798,7 +2836,7 @@ function KeywordRulePanel({
     <section className="settings-section settings-section-wide keyword-section">
       <div className="settings-section-header">
         <div>
-          <h2>关键词检测</h2>
+          <h2 className="eu-mark">关键词检测</h2>
           <p>{keywordRules.length} 条规则</p>
         </div>
         {editingRuleId && (
@@ -2937,7 +2975,7 @@ function KeywordMatchesPanel({
     <section className="settings-section settings-section-wide keyword-section">
       <div className="settings-section-header">
         <div>
-          <h2>命中结果</h2>
+          <h2 className="eu-mark">命中结果</h2>
           <p>{keywordMatches.length} 条 · 已选 {selectedKeywordMatchIds.length}</p>
         </div>
         <div className="keyword-match-toolbar">

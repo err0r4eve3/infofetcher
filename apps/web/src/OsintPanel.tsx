@@ -155,6 +155,5 @@ function CaptureRecord({ capture }: { capture: Capture }) {
     <p>{details.archive.status === 'found' ? <a href={publicLink(details.archive.url)} target="_blank" rel="noreferrer">Wayback 存档 · {details.archive.timestamp} UTC</a>
       : details.archive.status === 'not_found' ? 'Wayback 未返回可用存档。' : details.archive.status === 'unavailable' ? 'Wayback 查询失败，存档状态未知。' : '未查询 Wayback。'}</p>
     <a href={`/api/v2/osint/captures/${capture.id}/export`} download>导出证据 JSON</a>
-    <small className="osint-note">哈希用于核对留存内容是否一致，不证明陈述真实。记录独立留存，可在“调查”档案中查阅。</small>
   </div>
 }
