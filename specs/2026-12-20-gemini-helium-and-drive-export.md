@@ -36,7 +36,7 @@
 1. 部署后 30 分钟内出现 `gemini-helium` 的成功评审（event_assessments status=done 新增）。验证：生产库查询。
 2. 预算设为极小值时，下一次调用返回“今日额度已用完”，评审不新增 failed 行。验证：单元测试 + 生产日志。
 3. 手动触发一次导出任务，Drive 的 Infofetcher 文件夹出现当天文件，Gemini 能读。验证：rclone lsl + Drive 页面。
-4. cron 已安装，下一次在北京时间 08:30 运行。验证：crontab -l 与次日文件。
+4. systemd timer 已安装，每天北京时间 07:40 运行（早于 Gemini 的 08:00 总结）。验证：systemctl list-timers 与次日文件。
 
 ## 待决定
 
