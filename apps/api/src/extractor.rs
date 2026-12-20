@@ -840,6 +840,8 @@ mod tests {
             llm_max_concurrency: 1,
             llm_max_output_tokens: 0,
             llm_context_budget_chars: 64_000,
+            llm_reasoning_effort: None,
+            llm_budget: Default::default(),
             event_agent_enabled: false,
             event_agent_interval: std::time::Duration::from_secs(30),
             event_agent_lookback_hours: 24,

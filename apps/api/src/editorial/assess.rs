@@ -172,6 +172,11 @@ pub async fn run_turn(state: &AppState) -> AppResult<usize> {
                 tracing::warn!(%error, "editorial assessment provider unreachable, turn stopped");
                 break;
             }
+            // 额度用完或服务商限流/繁忙：同样不记失败，下一轮（或次日额度重置后）再评。
+            Err(AppError::RateLimited(reason)) => {
+                tracing::warn!(%reason, "editorial assessment rate limited, turn stopped");
+                break;
+            }
             Err(error) => {
                 tracing::warn!(%error, events = batch.len(), "editorial assessment batch failed");
                 for input in batch {

@@ -97,6 +97,8 @@ struct ChatRequest {
     thinking: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     response_format: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reasoning_effort: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1733,6 +1735,12 @@ async fn call_json<T: DeserializeOwned>(
             }
             ChatAttempt::Rejected(status, body) => {
                 let message = format!("LLM 请求失败: {status}: {}", clip_chars(&body, 300));
+                // 限流与服务繁忙（Gemini 503 high demand）按“稍后再试”处理，调用方不记失败。
+                if status == reqwest::StatusCode::TOO_MANY_REQUESTS
+                    || status == reqwest::StatusCode::SERVICE_UNAVAILABLE
+                {
+                    return Err(AppError::RateLimited(message));
+                }
                 if status.is_client_error()
                     && status != reqwest::StatusCode::REQUEST_TIMEOUT
                     && status != reqwest::StatusCode::TOO_MANY_REQUESTS
@@ -1849,13 +1857,15 @@ async fn post_chat(
         "{}/chat/completions",
         config.llm_base_url.trim_end_matches('/')
     );
-    let request = chat_request(
+    crate::llm_budget::check(&config.llm_budget)?;
+    let mut request = chat_request(
         &config.llm_base_url,
         &config.llm_model,
         messages,
         response_format,
         max_output_tokens,
     );
+    request.reasoning_effort = config.llm_reasoning_effort.clone();
     let response = http
         .post(endpoint)
         .header(reqwest::header::USER_AGENT, "infofetcher/1.0")
@@ -1888,7 +1898,27 @@ async fn post_chat(
     }
     let parsed = serde_json::from_str::<ChatResponse>(&body)
         .map_err(|error| AppError::PermanentUpstream(format!("LLM 响应 JSON 无效: {error}")))?;
+    if let Some(usage) = parsed.usage.as_ref() {
+        let (input, output) = billable_tokens(usage);
+        crate::llm_budget::record(&config.llm_budget, input, output);
+    }
     Ok(ChatAttempt::Success(parsed))
+}
+
+/// 计费口径：输出含思考 token。Gemini 的 completion_tokens 不含思考，total − prompt 才是全部输出。
+fn billable_tokens(usage: &ChatUsage) -> (u64, u64) {
+    let input = usage.prompt_tokens.or(usage.input_tokens).unwrap_or(0);
+    let visible = usage.completion_tokens.or(usage.output_tokens).unwrap_or(0);
+    let reasoning = usage
+        .completion_tokens_details
+        .as_ref()
+        .and_then(|details| details.reasoning_tokens)
+        .unwrap_or(0);
+    let output = match usage.total_tokens {
+        Some(total) if total >= input => (total - input).max(visible),
+        _ => visible + reasoning,
+    };
+    (input, output)
 }
 
 fn chat_request(
@@ -1908,6 +1938,7 @@ fn chat_request(
         max_tokens: (deepseek_contract && max_output_tokens > 0).then_some(max_output_tokens),
         thinking: deepseek_contract.then(|| json!({ "type": "disabled" })),
         response_format,
+        reasoning_effort: None,
     }
 }
 

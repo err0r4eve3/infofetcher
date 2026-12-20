@@ -100,8 +100,8 @@ pub async fn retry_failed_links(state: &AppState) -> AppResult<usize> {
     for article_id in ids {
         match link_new_article(state, article_id).await {
             Ok(()) => retried += 1,
-            Err(AppError::Reqwest(error)) => {
-                tracing::warn!(%error, retried, "semantic link retry stopped, provider unreachable");
+            Err(error @ (AppError::Reqwest(_) | AppError::RateLimited(_))) => {
+                tracing::warn!(%error, retried, "semantic link retry stopped, provider unavailable");
                 break;
             }
             Err(error) => tracing::warn!(%article_id, %error, "semantic link retry failed"),
@@ -616,7 +616,7 @@ pub async fn consolidate_stories(state: &AppState) -> AppResult<usize> {
         }
         if let Err(error) = decision {
             // 服务商不可达时停止本轮，下一轮再试；其他错误只跳过这个簇。
-            if matches!(error, AppError::Reqwest(_)) {
+            if matches!(error, AppError::Reqwest(_) | AppError::RateLimited(_)) {
                 return Err(error);
             }
             tracing::warn!(story_id = %story.id, %error, "story consolidation judgement failed");

@@ -131,6 +131,7 @@ struct StatusResponse {
     last_assessed_at: Option<chrono::DateTime<Utc>>,
     last_error: Option<String>,
     profiles: Vec<ProfileStatus>,
+    llm_budget: LlmBudgetStatus,
 }
 
 #[derive(Debug, Serialize)]
@@ -167,6 +168,11 @@ async fn status(
         done_total: row.get("done_total"),
         last_assessed_at: row.get("last_assessed_at"),
         last_error: row.get("last_error"),
+        llm_budget: LlmBudgetStatus {
+            model: state.config.llm_model.clone(),
+            daily_usd: state.config.llm_budget.daily_usd,
+            today: crate::llm_budget::snapshot(&state.config.llm_budget),
+        },
         profiles: profiles::PROFILES
             .iter()
             .map(|profile| ProfileStatus {
@@ -176,6 +182,14 @@ async fn status(
             })
             .collect(),
     }))
+}
+
+/// 今日 LLM 花费（UTC 自然日，估算）。`daily_usd` 为 0 表示不限。
+#[derive(Debug, Serialize)]
+struct LlmBudgetStatus {
+    model: String,
+    daily_usd: f64,
+    today: crate::llm_budget::BudgetState,
 }
 
 #[derive(Debug, Serialize)]

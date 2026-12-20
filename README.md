@@ -70,6 +70,7 @@ docker compose up --build
 - Feed 抓取与摘要使用独立执行池；多实例连接同一数据库时，以 PostgreSQL advisory lock 选出唯一 worker leader。每次 claim 另带数据库 `run_token` 做完成/失败 CAS，失去领导权时会取消本任期任务，避免旧实例覆盖新结果。
 - `LLM_MAX_OUTPUT_TOKENS` 默认 4096；OpenAI 兼容 provider 使用 `max_completion_tokens`，官方 DeepSeek API 使用 `max_tokens` 并显式关闭思考模式。文章摘要输出合同限制为最多 1 条核心、4 条要点和 2 组双位置分歧。事件快讯只请求 1 条补充要点和 1 组分歧，输出上限为 8192，标题直译上限为 2048；更低的全局配置仍优先。默认开启思考的模型（如 CPA 上的 claude-haiku-5-5）会先消耗约 2k 隐藏推理 token，上限过低会截断输出并让整次调用失败；思考 token 无论如何都计费，提高上限只挽回原本失败的调用。旧 provider 不支持输出上限时可设为 `0` 省略。对已知 reasoning model 会省略不兼容的 `temperature`。
 - `LLM_CONTEXT_BUDGET_CHARS` 默认 64000；服务端预留约 20000 字符给 system prompt、JSON Schema、来源目录和输出，再把其余预算均分给证据正文。事件快讯的总上下文额外限制为 48000，普通文章保持完整配置。provider 支持原生 JSON Schema 时，Schema 只随 `response_format` 发送一次；兼容降级时才补入 prompt。
+- `LLM_DAILY_BUDGET_USD` 限制 `LLM_*` 调用每天的估算花费（UTC 零点重置，0 为不限），按 `LLM_PRICE_INPUT_PER_M`/`LLM_PRICE_OUTPUT_PER_M` 计价，思考 token 计入输出。计数存 `LLM_BUDGET_STATE_PATH`，重启保留。用完后评审、同事件判断和简报去重停在当轮、不记失败，次日继续；今日花费见 `GET /api/v2/editorial/status` 的 `llm_budget`。翻译走 `TRANSLATION_*`，不计入。
 - `EVENT_AGENT_UPDATE_DEBOUNCE_SECONDS` 默认 1800。同一事件首次出现时立即生成；后续普通来源更新最多每 30 分钟重算一次，`CORRECT` / `CONTRADICT` 修订不等待该窗口。
 - 成功响应会把 provider 返回的 `prompt_tokens / completion_tokens / total_tokens`、思考 token、prompt cache 命中/未命中 token 与本地输入字符数写入日志，便于持续核对优化是否生效；日志不记录正文或 API Key。
 - 核验请求将主张全文按 `claim_id` 只发送一次，各条证据检查引用同一主张，减少多来源核验中的重复输入；证据全文、逐条核验结果和输出校验保持不变。实际 token 节省以 provider usage 为准。

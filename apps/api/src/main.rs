@@ -11,6 +11,7 @@ mod intel;
 mod intelligence;
 mod keywords;
 mod llm;
+mod llm_budget;
 mod mcp;
 mod models;
 mod net;

@@ -116,7 +116,9 @@ pub async fn run_turn(state: &AppState) -> AppResult<usize> {
                     );
                     continue;
                 }
-                Err(error) if matches!(error, AppError::Reqwest(_)) => return Err(error),
+                Err(error) if matches!(error, AppError::Reqwest(_) | AppError::RateLimited(_)) => {
+                    return Err(error);
+                }
                 Err(error) => {
                     tracing::warn!(winner = %winner.event_id, loser = %loser.event_id, %error,
                         "brief duplicate pairwise check failed");

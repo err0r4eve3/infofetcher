@@ -33,6 +33,9 @@ pub struct Config {
     pub llm_max_concurrency: usize,
     pub llm_max_output_tokens: u32,
     pub llm_context_budget_chars: usize,
+    /// OpenAI 兼容的 `reasoning_effort`（如 Gemini 的 low）。未设置时不发送。
+    pub llm_reasoning_effort: Option<String>,
+    pub llm_budget: crate::llm_budget::LlmBudgetConfig,
     pub event_agent_enabled: bool,
     pub event_agent_interval: Duration,
     pub event_agent_lookback_hours: i64,
@@ -261,6 +264,16 @@ impl Config {
         let llm_max_output_tokens = env_u64("LLM_MAX_OUTPUT_TOKENS", 4_096).min(32_768) as u32;
         let llm_context_budget_chars =
             env_usize("LLM_CONTEXT_BUDGET_CHARS", 64_000).clamp(16_000, 2_000_000);
+        let llm_reasoning_effort = env_optional_string("LLM_REASONING_EFFORT");
+        let llm_budget = crate::llm_budget::LlmBudgetConfig {
+            daily_usd: env_f64("LLM_DAILY_BUDGET_USD", 0.0).max(0.0),
+            input_usd_per_million: env_f64("LLM_PRICE_INPUT_PER_M", 0.0).max(0.0),
+            output_usd_per_million: env_f64("LLM_PRICE_OUTPUT_PER_M", 0.0).max(0.0),
+            state_path: PathBuf::from(env_string(
+                "LLM_BUDGET_STATE_PATH",
+                "./data/llm_budget.json",
+            )),
+        };
         let event_agent_enabled = env_bool("EVENT_AGENT_ENABLED", false);
         let event_agent_interval =
             Duration::from_secs(env_u64("EVENT_AGENT_INTERVAL_SECONDS", 30).clamp(10, 3_600));
@@ -349,6 +362,8 @@ impl Config {
             llm_max_concurrency,
             llm_max_output_tokens,
             llm_context_budget_chars,
+            llm_reasoning_effort,
+            llm_budget,
             event_agent_enabled,
             event_agent_interval,
             event_agent_lookback_hours,
@@ -575,6 +590,14 @@ fn env_bool(key: &str, default: bool) -> bool {
             "0" | "false" | "no" | "off" => Some(false),
             _ => None,
         })
+        .unwrap_or(default)
+}
+
+fn env_f64(key: &str, default: f64) -> f64 {
+    env::var(key)
+        .ok()
+        .and_then(|value| value.trim().parse::<f64>().ok())
+        .filter(|value| value.is_finite())
         .unwrap_or(default)
 }
 
