@@ -82,6 +82,17 @@
 - `GET /feeds/brief.xml?token=…`：最近 30 期的 Atom 订阅。需配置 `BRIEF_FEED_TOKEN`，未配置时 404。
 - `POST /mcp`：MCP Streamable HTTP（JSON 响应，无 SSE），`Authorization: Bearer <MCP_API_TOKEN>`。工具：`brief_now`、`wire_now`、`search_articles`、`event_detail`、`brief_edition`。未配置 token 时 404。
 
+## Public（免鉴权，给 Agent 做总结）
+
+规格：`specs/2026-12-20-public-news-api.md`。免登录，只读，只输出公开字段（个人关注名、反馈、已读、收藏不出现）。
+
+- `GET /api/public/v1`：自描述索引，列出接口和限流规则。
+- `GET /api/public/v1/brief?hours=24&limit=20`：当前简报事件。`hours` 按 6/12/24/48/72 向上取档，`limit` 1–48；结果缓存 60 秒。每条含 `title`、`what_happened`、`why_it_matters`、`sources`、`url`、`published_at`。
+- `GET /api/public/v1/edition?date=2026-12-19`：日报 Markdown；省略 `date` 返回最新一期，没有时 404。
+- `GET /api/public/v1/search?q=伊朗&limit=20`：站内检索，`q` 1–200 字，`limit` 1–50，摘录最多 400 字。
+
+限流：60 秒滑动窗口，每客户端 30 次（检索单独 10 次），全站 300 次（检索另有全站 60 次）；超限返回 429 和 `Retry-After`，正常响应带 `X-RateLimit-Limit` / `X-RateLimit-Remaining`。客户端按 IP 计（经 Cloudflare 时取 `CF-Connecting-IP`，IPv6 按 /64）。CORS 允许任意来源 GET。关停：`PUBLIC_API_ENABLED=false` 后重启 api。
+
 ## Intel（交易 Agent 只读）
 
 时间点查询：`as_of` 必填（RFC 3339，不能晚于当前时间 2 分钟以上），只返回 `known_at <= as_of` 的文章。`known_at` 是首次入库时间，不是源站发布时间。

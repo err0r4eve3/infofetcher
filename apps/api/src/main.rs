@@ -16,6 +16,7 @@ mod models;
 mod net;
 mod opml;
 mod osint;
+mod public_api;
 mod push;
 mod retention;
 mod routes;

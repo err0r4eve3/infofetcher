@@ -92,6 +92,7 @@ pub fn router(state: AppState) -> Router {
         .merge(crate::intel::router())
         .merge(crate::editorial::router())
         .merge(crate::mcp::router())
+        .merge(crate::public_api::router())
         .route("/hub/{adapter}", get(hub_root))
         .route("/hub/{adapter}/{*path}", get(hub_path))
         .fallback_service(ServeDir::new(static_dir).append_index_html_on_directories(true))
@@ -980,7 +981,13 @@ pub(crate) async fn search_article_items(
 
 // 正文已由 Tantivy（含中文二元分词）覆盖；兜底只查标题和信源名，避免对正文全表扫描。
 async fn fallback_search_ids(state: &AppState, query: &str, limit: i64) -> AppResult<Vec<Uuid>> {
-    let pattern = format!("%{}%", query.trim());
+    // 转义 LIKE 通配符：`q=%` 不应匹配全部文章。PostgreSQL 默认转义符是反斜杠。
+    let escaped = query
+        .trim()
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_");
+    let pattern = format!("%{escaped}%");
     let rows = sqlx::query(
         "SELECT a.id
          FROM articles a

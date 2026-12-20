@@ -81,6 +81,7 @@ services:
       RSSHUB_BASE_URL: "http://127.0.0.1:${HOST_RSSHUB_PORT:-11200}"
       OPENCLI_TIMEOUT_SECONDS: ${OPENCLI_TIMEOUT_SECONDS:-90}
       OSINT_SEARXNG_URL: ${OSINT_SEARXNG_URL:-http://127.0.0.1:${HOST_SEARXNG_PORT:-18183}}
+      PUBLIC_API_ENABLED: ${PUBLIC_API_ENABLED:-true}
     depends_on:
       postgres:
         condition: service_healthy

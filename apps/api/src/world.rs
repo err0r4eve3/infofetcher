@@ -177,7 +177,7 @@ pub struct EventBriefItem {
     source_count: i32,
     pub(crate) independent_source_count: i32,
     pub(crate) source_titles: Vec<String>,
-    watch_ids: Vec<Uuid>,
+    pub(crate) watch_ids: Vec<Uuid>,
     watch_names: Vec<String>,
     pub(crate) representative_article_id: Uuid,
     pub(crate) published_at: DateTime<Utc>,
@@ -195,7 +195,7 @@ pub struct EventBriefItem {
     pub(crate) community_note: Option<String>,
     pub(crate) takeaway: Option<String>,
     #[serde(skip_serializing)]
-    below_editorial_threshold: bool,
+    pub(crate) below_editorial_threshold: bool,
     #[serde(skip_serializing)]
     awaiting_assessment: bool,
     #[serde(skip_serializing)]
