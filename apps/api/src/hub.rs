@@ -1620,6 +1620,7 @@ printf '%s' '[{"uri":"at://did:plc:test/app.bsky.feed.post/record-1","text":"Blu
             translation_max_input_chars: 60_000,
             translation_chunk_chars: 6_000,
             translation_max_output_tokens: 8_192,
+            translation_reasoning_effort: None,
             telegram_api_base: "https://api.telegram.org".to_string(),
             telegram_bot_token: String::new(),
             telegram_chat_id: String::new(),

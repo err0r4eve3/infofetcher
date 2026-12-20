@@ -49,6 +49,8 @@ pub struct Config {
     pub translation_max_input_chars: usize,
     pub translation_chunk_chars: usize,
     pub translation_max_output_tokens: u32,
+    /// 翻译请求的 `reasoning_effort`（Gemini 用 none）。未设置时不发送。
+    pub translation_reasoning_effort: Option<String>,
     pub telegram_api_base: String,
     pub telegram_bot_token: String,
     pub telegram_chat_id: String,
@@ -377,6 +379,7 @@ impl Config {
             translation_max_input_chars,
             translation_chunk_chars,
             translation_max_output_tokens,
+            translation_reasoning_effort: env_optional_string("TRANSLATION_REASONING_EFFORT"),
             telegram_api_base,
             telegram_bot_token,
             telegram_chat_id,

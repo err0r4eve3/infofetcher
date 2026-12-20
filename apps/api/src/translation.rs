@@ -25,6 +25,8 @@ struct ChatRequest {
     max_completion_tokens: Option<u32>,
     response_format: Value,
     stream: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reasoning_effort: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -238,7 +240,9 @@ async fn translate_text(
     );
     let input = serde_json::to_string(&json!({ "source_text": text }))
         .map_err(|error| AppError::Anyhow(error.into()))?;
-    let request = chat_request(
+    // 翻译与 LLM_* 共用每日花费上限（同一个服务商账单）。
+    crate::llm_budget::check(&config.llm_budget)?;
+    let mut request = chat_request(
         &config.translation_base_url,
         &config.translation_model,
         vec![
@@ -253,6 +257,7 @@ async fn translate_text(
         ],
         max_output_tokens,
     );
+    request.reasoning_effort = config.translation_reasoning_effort.clone();
     let url = format!(
         "{}/chat/completions",
         config.translation_base_url.trim_end_matches('/')
@@ -283,6 +288,16 @@ async fn translate_text(
     let response: ChatResponse = serde_json::from_slice(&bytes)
         .map_err(|error| AppError::PermanentUpstream(format!("翻译响应 JSON 无效: {error}")))?;
     let ChatResponse { choices, usage } = response;
+    if let Some(usage) = usage.as_ref() {
+        let input = usage.prompt_tokens.unwrap_or(0);
+        let visible = usage.completion_tokens.unwrap_or(0);
+        // 输出含思考 token：Gemini 的 completion_tokens 不含思考，用 total − prompt。
+        let output = usage
+            .total_tokens
+            .filter(|total| *total >= input)
+            .map_or(visible, |total| (total - input).max(visible));
+        crate::llm_budget::record(&config.llm_budget, input, output);
+    }
     tracing::info!(
         model = %config.translation_model,
         input_chars = text.chars().count(),
@@ -341,6 +356,7 @@ fn chat_request(
         max_completion_tokens: (!deepseek_contract).then_some(max_output_tokens),
         response_format: json!({ "type": "json_object" }),
         stream: false,
+        reasoning_effort: None,
     }
 }
 
