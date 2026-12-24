@@ -6,7 +6,7 @@ RUN npm install
 COPY apps/web apps/web
 RUN npm run build:web
 
-FROM rust:1.94-slim AS api
+FROM rust:1.94-slim-bookworm AS api
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends pkg-config ca-certificates libssl-dev && rm -rf /var/lib/apt/lists/*
 COPY Cargo.toml Cargo.lock* ./
