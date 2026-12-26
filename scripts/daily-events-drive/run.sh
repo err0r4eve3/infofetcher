@@ -6,6 +6,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REMOTE="${REMOTE:-ifx-drive:}"
 FOLDER="${FOLDER:-Infofetcher 每日事件}"
+SUMMARY_FOLDER="${SUMMARY_FOLDER:-Infofetcher 每日总结}"
 RCLONE_CONFIG="${RCLONE_CONFIG:-/root/.config/rclone/rclone.conf}"
 OUT_DIR="${OUT_DIR:-/var/lib/infofetcher-daily-events}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
@@ -20,6 +21,16 @@ mv "$JSONL.tmp" "$JSONL"
 COUNT="$(python3 -I "$HERE/render_events.py" "$JSONL" "$MD")"
 rclone --config "$RCLONE_CONFIG" copyto "$MD" "$REMOTE$FOLDER/$(basename "$MD")"
 rclone --config "$RCLONE_CONFIG" lsl "$REMOTE$FOLDER/$(basename "$MD")" >/dev/null
+
+# 预建当日总结占位 Google 文档（仅当尚不存在时），供 Gemini 覆盖写入，使 drive.file 远端可直接读取
+if ! rclone --config "$RCLONE_CONFIG" lsf "$REMOTE$SUMMARY_FOLDER" 2>/dev/null | grep -q "^infofetcher-summary-$DAY\."; then
+  PLACEHOLDER="$(mktemp --suffix=.html)"
+  printf "<html><body><p>PENDING_GEMINI_SUMMARY %s</p></body></html>\n" "$DAY" > "$PLACEHOLDER"
+  rclone --config "$RCLONE_CONFIG" copyto "$PLACEHOLDER" "$REMOTE$SUMMARY_FOLDER/infofetcher-summary-$DAY.html" \
+    --drive-import-formats html --drive-export-formats html
+  rm -f "$PLACEHOLDER"
+fi
+
 find "$OUT_DIR" -name 'events-*.jsonl' -mtime +"$KEEP_DAYS" -delete
 find "$OUT_DIR" -name 'infofetcher-events-*.md' -mtime +"$KEEP_DAYS" -delete
 echo "$(date -u +%FT%TZ) ok day=$DAY events/multi/single=$COUNT bytes=$(stat -c %s "$MD")"
